@@ -22,6 +22,16 @@ export const DEFAULT_RATE = { char: 280, word: 150 };
 export const RATE_LIMITS = { min: 60, max: 900 };
 export const defaultRate = unit => DEFAULT_RATE[unit] || DEFAULT_RATE.char;
 
+// A page jump arms the countdown. Playback consumes the start, even before the first scroll.
+export const atPageStart = (start, scrollTop) => start !== null && Math.abs(scrollTop - start) <= 1;
+
+/** Time to the next whole second, relative to the original start so late ticks don't add up. */
+export function countdownAt(elapsedMs) {
+  const left = Math.max(0, Math.ceil(3000 - elapsedMs));
+  const seconds = Math.ceil(left / 1000);
+  return { seconds, delay: seconds ? left - (seconds - 1) * 1000 : 0 };
+}
+
 export function parse(text) {
   const pages = [];
   let cur = null, offset = 0, cjk = 0, words = 0;

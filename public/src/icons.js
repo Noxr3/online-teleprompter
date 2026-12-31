@@ -3,6 +3,7 @@ const svg = (d, cls = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${cls ?
 export const icon = {
   play: svg('<path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6Z"/>', 'solid'),
   pause: svg('<rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/>', 'solid'),
+  timer: svg('<circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 4V2m6 6 2-2m-8 8v-4"/>'),
   prev: svg('<path d="M14.5 6 8.5 12l6 6"/>'),
   next: svg('<path d="m9.5 6 6 6-6 6"/>'),
   close: svg('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'),

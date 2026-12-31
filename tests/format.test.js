@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { measure, parse, pageAt, splitTitle, toMarkdown, inline, clock, defaultRate } from '../public/src/format.js';
+import { measure, parse, pageAt, splitTitle, toMarkdown, inline, clock, defaultRate, countdownAt, atPageStart } from '../public/src/format.js';
 
 test('measure counts CJK characters and other-script words as spoken units', () => {
   assert.deepEqual(measure('我们相信'), { cjk: 4, words: 0, units: 4 });
@@ -78,4 +78,21 @@ test('clock formats seconds', () => {
   assert.equal(clock(75.4), '01:15');
   assert.equal(clock(3725), '1:02:05');
   assert.equal(clock(-5), '00:00');
+});
+
+test('only a fresh page start counts down, allowing for scroll rounding', () => {
+  assert.equal(atPageStart(0, 0), true);
+  assert.equal(atPageStart(450.5, 450), true);
+  assert.equal(atPageStart(450, 472), false);
+  assert.equal(atPageStart(null, 0), false, 'resuming without moving still skips the countdown');
+});
+
+test('the countdown stays on the original deadline even if a tick runs late', () => {
+  assert.deepEqual(countdownAt(0), { seconds: 3, delay: 1000 });
+  assert.deepEqual(countdownAt(999), { seconds: 3, delay: 1 });
+  assert.deepEqual(countdownAt(999.8), { seconds: 3, delay: 1 });
+  assert.deepEqual(countdownAt(1000), { seconds: 2, delay: 1000 });
+  assert.deepEqual(countdownAt(2150), { seconds: 1, delay: 850 });
+  assert.deepEqual(countdownAt(3000), { seconds: 0, delay: 0 });
+  assert.deepEqual(countdownAt(5000), { seconds: 0, delay: 0 });
 });

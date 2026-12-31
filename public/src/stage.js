@@ -1,6 +1,6 @@
 // The prompting stage: a scrolling script under a fixed reading line.
 // It moves either at a set speaking pace, or (voice follow) to wherever the speaker is.
-import { esc, inline, clock, measure } from './format.js';
+import { esc, inline, clock, measure, atPageStart, countdownAt } from './format.js';
 import { tokenize, follow, FOLLOW } from './follow.js';
 import { voiceSupported, createListener } from './voice.js';
 import { icon } from './icons.js';
@@ -10,6 +10,7 @@ export function createStage({ t, pageTitle, getRate, nudgeRate, rateLabel, prefs
   const stage = $('stage'), scroller = $('scroller'), script = $('script'), line = $('line');
   const S = {
     on: false, playing: false, acc: 0, lastT: 0, elapsed: 0, wake: null, idle: 0, noteTimer: 0,
+    pageStart: null, countdown: 0, frame: 0,
     lines: [], units: [], before: [], total: 1, sections: [], lastPage: -1, unit: 'word',
     // voice follow
     voice: false, listener: null, tokens: [], tokLine: [], tokAt: [], lineStart: [], lineTokens: [], pos: 0, target: 0
@@ -138,6 +139,7 @@ export function createStage({ t, pageTitle, getRate, nudgeRate, rateLabel, prefs
     update();
   }
   function toggleVoice() {
+    cancelCountdown();
     if (S.voice) { setVoice(false); return; }
     if (!voiceSupported()) { note(t('voiceUnsupported')); return; }
     if (prefs.voiceConsent) { setVoice(true); return; }
@@ -158,6 +160,40 @@ export function createStage({ t, pageTitle, getRate, nudgeRate, rateLabel, prefs
   }
 
   // ——— Playback
+  const atStart = () => atPageStart(S.pageStart, scroller.scrollTop);
+
+  function updatePlayButton() {
+    const btn = $('play');
+    btn.innerHTML = S.playing || S.countdown ? icon.pause : icon.play;
+    btn.title = t(S.countdown ? 'cancelCountdown' : S.playing ? 'pause' : 'play');
+    btn.setAttribute('aria-label', btn.title);
+  }
+  function cancelCountdown() {
+    if (!S.countdown) return;
+    clearTimeout(S.countdown);
+    S.countdown = 0;
+    $('countdown').hidden = true;
+    updatePlayButton();
+  }
+  function togglePlayback() {
+    // Space or a tap on the script skips an active countdown.
+    if (S.playing || S.countdown || prefs.countdown === false || !atStart()) {
+      setPlaying(!S.playing);
+      return;
+    }
+    const start = performance.now();
+    function tick() {
+      if (document.hidden || !atStart()) { cancelCountdown(); return; }
+      const { seconds, delay } = countdownAt(performance.now() - start);
+      if (!seconds) { setPlaying(true); return; }
+      $('countdown').hidden = false;
+      $('countdownNumber').textContent = String(seconds);
+      S.countdown = setTimeout(tick, delay);
+    }
+    tick();
+    updatePlayButton();
+  }
+
   function frame(time) {
     if (!S.playing) return;
     // Real elapsed time, so a throttled or slow display keeps the speaking pace; capped so a long stall can't jump ahead.
@@ -173,35 +209,42 @@ export function createStage({ t, pageTitle, getRate, nudgeRate, rateLabel, prefs
     S.elapsed += dt;
     $('sElapsed').textContent = clock(S.elapsed);
     if (!S.voice && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) { setPlaying(false); return; }
-    requestAnimationFrame(frame);
+    S.frame = requestAnimationFrame(frame);
   }
 
   async function setPlaying(on) {
+    cancelCountdown();
     S.playing = on;
-    const btn = $('play');
-    btn.innerHTML = on ? icon.pause : icon.play;
-    btn.title = on ? t('pause') : t('play');
-    btn.setAttribute('aria-label', btn.title);
+    updatePlayButton();
+    bumpIdle();
     if (on) {
+      S.pageStart = null;
       S.acc = scroller.scrollTop;
       S.lastT = 0;
       if (S.voice) { S.pos = posAtLine(currentLine()); S.target = S.acc; listener().start(); }
-      requestAnimationFrame(frame);
-      try { S.wake = await navigator.wakeLock?.request('screen'); } catch { S.wake = null; }
+      S.frame = requestAnimationFrame(frame);
+      try {
+        const wake = await navigator.wakeLock?.request('screen');
+        if (S.playing && !S.wake) S.wake = wake;
+        else await wake?.release();
+      } catch { /* wake lock unavailable */ }
     } else {
+      cancelAnimationFrame(S.frame);
       S.listener?.stop();
       $('listen').hidden = true;
-      try { await S.wake?.release(); } catch { /* already released */ }
+      const wake = S.wake;
       S.wake = null;
+      try { await wake?.release(); } catch { /* already released */ }
     }
-    bumpIdle();
   }
 
   function goPage(p) {
+    cancelCountdown();
     p = Math.max(0, Math.min(S.sections.length - 1, p));
     const first = S.sections[p].querySelector('p') || S.sections[p];
     scroller.scrollTop = topOf(first) - lineTop();
     S.acc = scroller.scrollTop;
+    S.pageStart = S.playing ? null : S.acc;
     const i = S.lines.indexOf(first);
     if (i >= 0) { S.pos = posAtLine(i); S.target = S.acc; }
     update();
@@ -212,11 +255,13 @@ export function createStage({ t, pageTitle, getRate, nudgeRate, rateLabel, prefs
     if (S.playing) S.idle = setTimeout(() => stage.classList.add('idle'), 2400);
   }
   function resize(d) {
+    const ready = atStart();
     const keep = S.lines[currentLine()];
     size = Math.max(20, Math.min(112, size + d));
     applySize();
     scroller.scrollTop = topOf(keep) - lineTop();
     S.acc = scroller.scrollTop;
+    if (ready) S.pageStart = S.acc;
     if (S.voice) S.target = scrollFor(S.pos);
     persist();
     update();
@@ -229,6 +274,7 @@ export function createStage({ t, pageTitle, getRate, nudgeRate, rateLabel, prefs
   const rate = d => { nudgeRate(d); update(); };
 
   function enter(parsed, fromPage = 0) {
+    if (S.on) setPlaying(false);
     render(parsed);
     S.listener = null; // the script's language may have changed
     stage.hidden = false;
@@ -257,7 +303,13 @@ export function createStage({ t, pageTitle, getRate, nudgeRate, rateLabel, prefs
     onExit(page);
   }
 
-  $('play').onclick = () => setPlaying(!S.playing);
+  $('countdownToggle').onclick = () => {
+    cancelCountdown();
+    prefs.countdown = prefs.countdown === false;
+    $('countdownToggle').setAttribute('aria-pressed', String(prefs.countdown));
+    savePrefs(prefs);
+  };
+  $('play').onclick = () => S.countdown ? cancelCountdown() : togglePlayback();
   $('prev').onclick = () => goPage(pageNow() - 1);
   $('next').onclick = () => goPage(pageNow() + 1);
   $('slower').onclick = () => rate(-10);
@@ -270,13 +322,17 @@ export function createStage({ t, pageTitle, getRate, nudgeRate, rateLabel, prefs
   $('exit').onclick = exit;
   $('consentOk').onclick = () => closeConsent(true);
   $('consentCancel').onclick = () => closeConsent(false);
-  scroller.addEventListener('click', () => setPlaying(!S.playing));
-  scroller.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
+  scroller.addEventListener('click', togglePlayback);
+  scroller.addEventListener('scroll', () => {
+    if (S.countdown && !atStart()) cancelCountdown();
+    requestAnimationFrame(update);
+  }, { passive: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancelCountdown(); });
   ['mousemove', 'touchstart'].forEach(e => stage.addEventListener(e, bumpIdle, { passive: true }));
   addEventListener('resize', () => { if (S.on) { applySize(); if (S.voice) S.target = scrollFor(S.pos); update(); } });
 
   const keys = {
-    ' ': () => setPlaying(!S.playing),
+    ' ': togglePlayback,
     ArrowUp: () => rate(10), ArrowDown: () => rate(-10),
     ArrowLeft: () => goPage(pageNow() - 1), ArrowRight: () => goPage(pageNow() + 1),
     PageUp: () => goPage(pageNow() - 1), PageDown: () => goPage(pageNow() + 1),
@@ -293,6 +349,7 @@ export function createStage({ t, pageTitle, getRate, nudgeRate, rateLabel, prefs
     const fn = keys[e.key.length === 1 ? e.key.toLowerCase() : e.key];
     if (!fn) return false;
     e.preventDefault();
+    if (e.key === ' ' && e.repeat) return true;
     fn();
     bumpIdle();
     return true;
