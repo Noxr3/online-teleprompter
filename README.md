@@ -41,6 +41,7 @@ Online Teleprompter paces the script in **words per minute** (characters per min
 - **Paced like speech.** Set the pace in words or characters per minute, or type the length of the talk and the pace follows. The outline shows when each page starts.
 - **Or let it follow your voice.** Turn on voice follow and the script moves as you speak: it waits when you pause, skips past words the recognizer gets wrong, and ignores off-script asides. English and Chinese.
 - **A stage built for reading.** One reading line, dimmed past lines, highlighted stress, page jumps, pace and text-size controls, a timer and time left.
+- **Time to look up.** An optional three-second countdown runs when you start from the top of a page. Press Space or tap the script to skip it.
 - **Ready for real rigs.** Mirror mode for beam-splitter glass, full screen, and the screen stays awake while it plays.
 - **Private by design.** No server, no account, no analytics, no third-party requests. The script saves to your device; import and export Markdown, or drop a `.md` file on the page. Voice follow is off until you turn it on; it uses your browser's speech recognition, which may send your voice (never your script) to the browser's speech service.
 - **Fits anywhere.** Light and dark themes, phones and tablets, and an interface in English and Simplified Chinese.
@@ -74,7 +75,7 @@ Page titles are cues for you and are not counted as speech. Lines before the fir
 |---|---|---|
 | Editor | <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>Enter</kbd> | Start from the page your cursor is on |
 | Editor | <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>S</kbd> | Save to this device now |
-| Stage | <kbd>Space</kbd> | Play / pause |
+| Stage | <kbd>Space</kbd> | Play, pause or skip the countdown |
 | Stage | <kbd>←</kbd> <kbd>→</kbd> | Previous / next page |
 | Stage | <kbd>↑</kbd> <kbd>↓</kbd> | Pace ±10 |
 | Stage | <kbd>+</kbd> <kbd>−</kbd> | Text size |
@@ -122,7 +123,6 @@ Ideas we'd like help with. Pick one, or [open an issue](https://github.com/Noxr3
 
 - Share a script as a link, with no server involved
 - A library of several scripts
-- A countdown before playback starts
 - Remote control from a phone
 - Offline install as a PWA
 

@@ -64,7 +64,10 @@ $('root').innerHTML = `
 
 <div class="stage" id="stage" hidden>
   <div class="stage-top">
-    <button class="sbtn" id="exit" type="button" title="${t('doneTitle')}">${icon.close}${t('done')}</button>
+    <div class="stage-actions">
+      <button class="sbtn" id="exit" type="button" title="${t('doneTitle')}">${icon.close}${t('done')}</button>
+      <button class="sbtn" id="countdownToggle" type="button" aria-pressed="${prefs.countdown !== false}">${icon.timer}${t('countdown')}</button>
+    </div>
     <div class="where"><span class="pn" id="sPage"></span><span class="pt" id="sTitle"></span></div>
     <div class="clock"><span class="listen" id="listen" hidden>${t('listening')}</span><b id="sElapsed">00:00</b> · ${t('remain')} <b id="sRemain">--:--</b></div>
     <div class="track"><i id="sBar"></i></div>
@@ -72,6 +75,10 @@ $('root').innerHTML = `
   <div class="viewport">
     <div class="line" id="line" aria-hidden="true"></div>
     <div class="scroller" id="scroller" tabindex="0" aria-label="${t('stageLabel')}"><article class="script" id="script"></article></div>
+    <div class="countdown" id="countdown" hidden>
+      <b id="countdownNumber" role="status"></b>
+      <span>${t('skipCountdown')}</span>
+    </div>
     <div class="dock">
       <button class="ib" id="prev" type="button" title="${t('prev')}" aria-label="${t('prev')}">${icon.prev}</button>
       <button class="ib play" id="play" type="button" title="${t('play')}" aria-label="${t('play')}">${icon.play}</button>

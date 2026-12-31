@@ -151,11 +151,15 @@ textarea::placeholder { color: var(--muted); }
 
 /* ——— Stage ——— */
 .stage { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; background: var(--stage); color: var(--stage-fg); }
-.stage-top { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 12px 16px; padding-top: calc(12px + env(safe-area-inset-top, 0px)); transition: opacity .3s; }
+.stage-top { position: relative; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; gap: 12px; padding: 12px 16px; padding-top: calc(12px + env(safe-area-inset-top, 0px)); transition: opacity .3s; }
+.stage-actions { display: flex; gap: 8px; }
 .sbtn { justify-self: start; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px 0 10px; border: 0; border-radius: var(--r-orb); background: var(--stage-control); color: var(--stage-fg); font: 500 13px var(--font-sans); cursor: pointer; }
 .sbtn:hover { background: var(--stage-border); }
+#countdownToggle { background: transparent; color: var(--stage-muted); }
+#countdownToggle:hover { background: var(--stage-paper); }
+#countdownToggle[aria-pressed="true"] { background: var(--stage-control); color: var(--stage-stress); }
 .where { display: flex; align-items: baseline; gap: 10px; min-width: 0; font-size: 13px; }
-.where .pn { color: var(--stage-muted); font-variant-numeric: tabular-nums; }
+.where .pn { color: var(--stage-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .where .pt { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46vw; }
 .clock { justify-self: end; font-size: 13px; color: var(--stage-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .clock b { color: var(--stage-fg); font-weight: 500; }
@@ -168,7 +172,13 @@ textarea::placeholder { color: var(--muted); }
 .line { position: absolute; left: 0; right: 0; height: calc(var(--size) * 1.62); background: var(--stage-band); pointer-events: none; }
 .line::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 0 3px 3px 0; background: var(--stage-signal); }
 .script { position: relative; max-width: 30em; margin: 0 auto; padding: 30vh 48px 75vh; font: 500 var(--size)/1.62 var(--font-read); }
-.stage.mirror .script { transform: scaleX(-1); }
+.stage.mirror .script, .stage.mirror .countdown { transform: scaleX(-1); }
+.countdown { position: absolute; inset: 0 0 auto; height: calc(36% - var(--size) * .08); display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--stage); color: var(--stage-muted); font-size: 14px; pointer-events: none; }
+.countdown b { display: grid; place-items: center; width: clamp(60px, 13vh, 112px); aspect-ratio: 1; border: 2px solid var(--stage-signal); border-radius: 50%; color: var(--stage-fg); font: 600 clamp(36px, 8vh, 70px)/1 var(--font-sans); font-variant-numeric: tabular-nums; }
+@media (max-height: 460px) {
+  .countdown { grid-auto-flow: column; align-items: center; font-size: 13px; }
+  .countdown b { width: 44px; font-size: 26px; }
+}
 .script p { margin: 0 0 .7em; transition: opacity .25s; }
 .script .past { opacity: .26; }
 .script strong { color: var(--stage-stress); font-weight: 700; }
@@ -218,9 +228,11 @@ textarea::placeholder { color: var(--muted); }
   .outline, .toolbar .hint, .meta .spacer { display: none; }
   textarea { padding: 18px 18px 40vh; font-size: 15px; }
   .script { padding-left: 22px; padding-right: 22px; }
-  .stage-top { grid-template-columns: auto 1fr; }
-  .clock { grid-column: 2; grid-row: 1; }
-  .where { grid-column: 1 / -1; grid-row: 2; }
+  .stage-top { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .stage-actions { display: contents; }
+  .clock { grid-column: 2 / -1; grid-row: 1; }
+  .where { grid-column: 1 / 3; grid-row: 2; }
+  #countdownToggle { grid-column: 3; grid-row: 2; }
   .size-only, #full { display: none; }
   .ib.play { width: 44px; height: 44px; margin: 0 2px; }
   .div { margin: 0 2px; }
